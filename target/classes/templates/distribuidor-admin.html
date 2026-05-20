@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Nova — Zonas de Distribución</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#16161f;--border:#1e1e2e;--accent:#c8f04b;--text:#e8e8f0;--text-muted:#6060a0;--error:#ff4d6d;--success:#4dffa0;--warn:#ffaa00;--info:#4da0ff;--radius:14px}
+    body{font-family:"DM Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .navbar{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px}
+    .navbar-brand{font-family:"Syne",sans-serif;font-weight:800;font-size:20px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px}
+    .brand-icon{color:var(--accent)}
+    .nav-links{display:flex;gap:4px}
+    .nav-link{color:var(--text-muted);text-decoration:none;font-size:14px;padding:6px 14px;border-radius:8px;transition:all .15s}
+    .nav-link:hover,.nav-link.active{color:var(--text);background:var(--surface2)}
+    .nav-actions{display:flex;align-items:center;gap:10px}
+    .role-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;letter-spacing:.05em}
+    .badge-admin{background:rgba(200,240,75,.15);color:var(--accent)}
+    .nav-btn-logout{background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:inherit;transition:color .15s}
+    .nav-btn-logout:hover{color:var(--error)}
+
+    .page{max-width:960px;margin:0 auto;padding:40px 32px 80px}
+    .page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:16px}
+    .page-title{font-family:"Syne",sans-serif;font-weight:800;font-size:30px;letter-spacing:-1px}
+    .page-subtitle{color:var(--text-muted);font-size:14px;margin-top:4px}
+    .back-link{color:var(--text-muted);font-size:13px;text-decoration:none;transition:color .15s}
+    .back-link:hover{color:var(--text)}
+
+    .alert{padding:12px 18px;border-radius:10px;font-size:14px;margin-bottom:20px}
+    .alert-ok{background:rgba(77,255,160,.1);border:1px solid rgba(77,255,160,.25);color:var(--success)}
+    .alert-err{background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.25);color:var(--error)}
+
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:24px}
+    .card-title{font-family:"Syne",sans-serif;font-weight:700;font-size:16px;color:var(--accent);margin-bottom:20px}
+
+    .field{margin-bottom:16px}
+    label{display:block;font-size:13px;color:var(--text-muted);margin-bottom:6px}
+    input[type=text],select{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+    input:focus,select:focus{border-color:var(--accent)}
+    select option{background:var(--surface)}
+    select[multiple]{height:150px;padding:8px}
+    select[multiple] option{padding:6px 8px;border-radius:6px}
+    select[multiple] option:checked{background:rgba(200,240,75,.15);color:var(--accent)}
+
+    .btn-primary{padding:11px 24px;background:var(--accent);color:#0a0a0f;border:none;border-radius:10px;font-family:"Syne",sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .15s}
+    .btn-primary:hover{opacity:.85}
+    .btn-danger-sm{padding:6px 12px;background:rgba(255,77,109,.12);color:var(--error);border:1px solid rgba(255,77,109,.25);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+    .btn-danger-sm:hover{background:rgba(255,77,109,.22)}
+
+    table{width:100%;border-collapse:collapse}
+    thead th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:12px 16px;border-bottom:1px solid var(--border);text-align:left;font-weight:500;background:var(--surface2)}
+    tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:top}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:rgba(255,255,255,.02)}
+
+    .tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;background:rgba(200,240,75,.1);color:var(--accent);border:1px solid rgba(200,240,75,.2);margin:2px}
+    .hint{font-size:11px;color:var(--text-muted);margin-top:6px}
+    .vacio{text-align:center;padding:32px;color:var(--text-muted);font-size:14px}
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="/"><span class="brand-icon">◈</span> Nova</a>
+  <div class="nav-links">
+    <a href="/admin"             class="nav-link">Dashboard</a>
+    <a href="/productos"         class="nav-link">Productos</a>
+    <a href="/categorias"        class="nav-link">Categorías</a>
+    <a href="/pedidos/todos"     class="nav-link">Pedidos</a>
+    <a href="/admin/usuarios"    class="nav-link">Usuarios</a>
+    <a href="/distribuidor/admin" class="nav-link active">Zonas</a>
+  </div>
+  <div class="nav-actions">
+    <span class="role-badge badge-admin">ADMIN</span>
+    <form th:action="@{/logout}" method="post" style="display:inline">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button type="submit" class="nav-btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+
+<div class="page">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">🚚 Zonas de Distribución</h1>
+      <p class="page-subtitle">Asigna distribuidores y compradores a cada zona</p>
+    </div>
+    <a href="/admin" class="back-link">← Volver al dashboard</a>
+  </div>
+
+  <div th:if="${ok}"  class="alert alert-ok"  th:text="${ok}"></div>
+  <div th:if="${err}" class="alert alert-err" th:text="${err}"></div>
+
+  <!-- Formulario crear/actualizar zona -->
+  <div class="card">
+    <div class="card-title">Crear / actualizar zona</div>
+    <form th:action="@{/distribuidor/admin/guardar}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+      <div class="field">
+        <label>Distribuidor *</label>
+        <select name="correoDistribuidor" required>
+          <option value="">— Seleccionar distribuidor —</option>
+          <option th:each="d : ${distribuidores}"
+                  th:value="${d.correo}"
+                  th:text="${d.nombre + ' (' + d.correo + ')'}"></option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Nombre de la zona *</label>
+        <input type="text" name="nombreZona" placeholder="Ej: Zona Norte – Cartagena" required/>
+      </div>
+
+      <div class="field">
+        <label>Compradores asignados</label>
+        <select name="correosCompradores" multiple>
+          <option th:each="c : ${compradores}"
+                  th:value="${c.correo}"
+                  th:text="${c.nombre + ' (' + c.correo + ')'}"></option>
+        </select>
+        <p class="hint">Mantén Ctrl (o Cmd en Mac) para seleccionar varios.</p>
+      </div>
+
+      <button type="submit" class="btn-primary">Guardar zona</button>
+    </form>
+  </div>
+
+  <!-- Zonas registradas -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border)">
+      <div class="card-title" style="margin:0">Zonas registradas</div>
+    </div>
+
+    <div th:if="${cadenas.empty}" class="vacio">
+      No hay zonas de distribución registradas.
+    </div>
+
+    <table th:unless="${cadenas.empty}">
+      <thead>
+        <tr>
+          <th>Zona</th>
+          <th>Distribuidor</th>
+          <th>Compradores</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="cadena : ${cadenas}">
+          <td style="font-weight:600" th:text="${cadena.nombreZona}">Zona</td>
+          <td style="color:var(--text-muted)" th:text="${cadena.correoDistribuidor}">correo</td>
+          <td>
+            <span class="tag" th:each="c : ${cadena.correosCompradores}" th:text="${c}"></span>
+            <span th:if="${cadena.correosCompradores.empty}"
+                  style="color:var(--text-muted);font-size:12px">Sin asignar</span>
+          </td>
+          <td>
+            <form th:action="@{/distribuidor/admin/eliminar/{id}(id=${cadena.id})}"
+                  method="post" style="display:inline">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+              <button type="submit" class="btn-danger-sm"
+                      onclick="return confirm('¿Eliminar esta zona?')">🗑 Eliminar</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Nova — Mi Perfil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <!-- Leaflet para vista de ubicación -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #12121a; --border: #1e1e2e;
+      --accent: #c8f04b; --text: #e8e8f0; --text-muted: #7070a0;
+      --error: #ff4d6d; --success: #4dffa0; --radius: 14px;
+    }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:32px 24px; }
+    .page { max-width:680px; margin:0 auto; }
+    h1 { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; margin-bottom:6px; }
+    .sub { color:var(--text-muted); font-size:14px; margin-bottom:32px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:32px; margin-bottom:24px; }
+    .card h2 { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; margin-bottom:20px; color:var(--accent); }
+    .field { margin-bottom:18px; }
+    label { display:block; font-size:13px; color:var(--text-muted); margin-bottom:6px; }
+    input[type=text], input[type=email], input[type=number], textarea {
+      width:100%; background:var(--bg); border:1.5px solid var(--border); border-radius:10px;
+      padding:11px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; outline:none;
+      transition:border-color .2s;
+    }
+    input:focus, textarea:focus { border-color:var(--accent); }
+    textarea { resize:vertical; min-height:80px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .btn { padding:11px 22px; border:none; border-radius:10px; font-family:'Syne',sans-serif; font-weight:700; font-size:14px; cursor:pointer; transition:opacity .15s; }
+    .btn-accent { background:var(--accent); color:#0a0a0f; }
+    .btn-accent:hover { opacity:.88; }
+    .alert { padding:12px 16px; border-radius:10px; font-size:14px; margin-bottom:20px; }
+    .alert-ok    { background:rgba(77,255,160,.1); border:1px solid rgba(77,255,160,.3); color:var(--success); }
+    .alert-error { background:rgba(255,77,109,.1); border:1px solid rgba(255,77,109,.3); color:var(--error); }
+    .foto-preview { width:80px; height:80px; border-radius:12px; object-fit:cover; border:2px solid var(--border); margin-bottom:12px; }
+    #map { height:260px; border-radius:12px; margin-top:8px; border:1px solid var(--border); }
+    .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; background:var(--accent-dim); color:var(--accent); border:1px solid rgba(200,240,75,.3); }
+    .oauth-badge { background:rgba(100,80,240,.15); color:#a48aff; border-color:rgba(100,80,240,.3); }
+  </style>
+</head>
+<body>
+<div class="page">
+  <a th:href="@{/}" style="color:var(--text-muted);font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;">← Volver</a>
+
+  <h1>Mi Perfil</h1>
+  <p class="sub" th:text="${cliente?.correo}">correo</p>
+
+  <div th:if="${ok}"    class="alert alert-ok"    th:text="${ok}"></div>
+  <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+  <!-- Info general -->
+  <div class="card">
+    <h2>Información personal</h2>
+
+    <!-- Indicador OAuth -->
+    <div th:if="${cliente?.oauthProveedor}" style="margin-bottom:16px;">
+      <span class="badge oauth-badge" th:text="'Cuenta vinculada a ' + ${cliente.oauthProveedor}"></span>
+    </div>
+
+    <form th:action="@{/perfil/actualizar}" method="post" enctype="multipart/form-data">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+      <div class="field">
+        <label>Nombre</label>
+        <input type="text" name="nombre" th:value="${cliente?.nombre}" required/>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Teléfono</label>
+          <input type="text" name="telefono" th:value="${cliente?.telefono}" placeholder="+57 300 000 0000"/>
+        </div>
+        <div class="field">
+          <label>Dirección</label>
+          <input type="text" name="direccion" th:value="${cliente?.direccion}" placeholder="Calle, ciudad"/>
+        </div>
+      </div>
+
+      <!-- Ubicación (solo relevante si es DISTRIBUIDOR, pero cualquiera puede guardarlo) -->
+      <div class="grid2">
+        <div class="field">
+          <label>Latitud</label>
+          <input type="number" name="latitud" step="any" th:value="${cliente?.latitud}" placeholder="10.3910"/>
+        </div>
+        <div class="field">
+          <label>Longitud</label>
+          <input type="number" name="longitud" step="any" th:value="${cliente?.longitud}" placeholder="-75.4794"/>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:-10px;margin-bottom:16px;">
+        💡 Haz clic en el mapa de abajo para autocompletar las coordenadas.
+      </p>
+      <div id="map"></div>
+
+      <!-- Foto de referencia -->
+      <div class="field" style="margin-top:20px;">
+        <label>Foto de referencia del punto de entrega</label>
+        <div th:if="${cliente?.fotoReferenciaUrl}">
+          <img th:src="${cliente.fotoReferenciaUrl}" class="foto-preview" alt="foto"/>
+        </div>
+        <input type="file" name="fotoReferencia" accept="image/*" style="color:var(--text-muted);font-size:13px;"/>
+      </div>
+
+      <button type="submit" class="btn btn-accent">Guardar cambios</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:inline="javascript">
+  const lat = /*[[${cliente?.latitud}]]*/ null;
+  const lng = /*[[${cliente?.longitud}]]*/ null;
+
+  const initLat = lat || 10.391;
+  const initLng = lng || -75.479;
+
+  const map = L.map('map').setView([initLat, initLng], lat ? 14 : 6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  let marker = null;
+  if (lat && lng) {
+    marker = L.marker([lat, lng]).addTo(map);
+  }
+
+  map.on('click', function(e) {
+    const { lat, lng } = e.latlng;
+    document.querySelector('input[name=latitud]').value  = lat.toFixed(6);
+    document.querySelector('input[name=longitud]').value = lng.toFixed(6);
+    if (marker) map.removeLayer(marker);
+    marker = L.marker([lat, lng]).addTo(map).bindPopup('Ubicación seleccionada').openPopup();
+  });
+</script>
+</body>
+</html>

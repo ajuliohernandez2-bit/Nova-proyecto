@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Nova — Mi Carrito</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #12121a; --surface2: #16161f;
+      --border: #1e1e2e; --accent: #c8f04b; --text: #e8e8f0;
+      --text-muted: #6060a0; --error: #ff4d6d; --success: #4dffa0;
+      --radius: 14px;
+    }
+    body { font-family:"DM Sans",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    /* ── Navbar ── */
+    .navbar { position:sticky;top:0;z-index:100;background:rgba(10,10,15,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px; }
+    .navbar-brand { font-family:"Syne",sans-serif;font-weight:800;font-size:20px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px; }
+    .brand-icon { color:var(--accent); }
+    .nav-links { display:flex;gap:4px; }
+    .nav-link { color:var(--text-muted);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:8px;transition:all .15s; }
+    .nav-link:hover { color:var(--text);background:var(--surface2); }
+    .nav-link.active { color:var(--accent); }
+    .nav-actions { display:flex;align-items:center;gap:10px; }
+    .nav-btn-logout { background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:inherit;transition:color .15s; }
+    .nav-btn-logout:hover { color:var(--error); }
+
+    /* ── Layout ── */
+    .page-content { max-width:1100px;margin:0 auto;padding:40px 32px 80px; }
+    .page-header { margin-bottom:32px; }
+    .page-title { font-family:"Syne",sans-serif;font-weight:800;font-size:32px;letter-spacing:-1px;margin-bottom:6px; }
+    .page-subtitle { color:var(--text-muted);font-size:15px; }
+
+    /* ── Alertas ── */
+    .alert { padding:12px 18px;border-radius:10px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:20px; }
+    .alert-error   { background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);color:var(--error); }
+    .alert-success { background:rgba(77,255,160,.1);border:1px solid rgba(77,255,160,.3);color:var(--success); }
+
+    /* ── Carrito vacío ── */
+    .empty-state { text-align:center;padding:80px 32px;color:var(--text-muted); }
+    .empty-icon  { font-size:56px;margin-bottom:16px;opacity:.6; }
+    .empty-state p { font-size:16px;margin-bottom:24px; }
+
+    /* ── Tabla de productos ── */
+    .card { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden; }
+    table { width:100%;border-collapse:collapse; }
+    thead th { font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);padding:14px 16px;border-bottom:1px solid var(--border);text-align:left;font-weight:500;background:var(--surface2); }
+    tbody td { padding:16px;border-bottom:1px solid var(--border);font-size:14px;vertical-align:middle; }
+    tbody tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:rgba(255,255,255,.02); }
+
+    /* ── Producto cell ── */
+    .prod-cell { display:flex;align-items:center;gap:14px; }
+    .prod-img  { width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--surface2);border:1px solid var(--border);flex-shrink:0; }
+    .prod-img-placeholder { width:52px;height:52px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0; }
+    .prod-name { font-weight:600;line-height:1.3; }
+
+    /* ── Controles cantidad ── */
+    .qty-control { display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content; }
+    .qty-btn     { background:var(--surface2);border:none;color:var(--text);font-size:16px;width:34px;height:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s; }
+    .qty-btn:hover { background:var(--border);color:var(--accent); }
+    .qty-value { padding:0 14px;font-size:14px;font-weight:600;min-width:40px;text-align:center; }
+
+    /* ── Precio / subtotal ── */
+    .price-cell   { color:var(--text-muted);font-size:14px; }
+    .subtotal-cell { color:var(--accent);font-weight:700;font-size:15px; }
+
+    /* ── Botón eliminar ── */
+    .btn-danger { padding:7px 12px;background:rgba(255,77,109,.1);color:var(--error);border:1px solid rgba(255,77,109,.25);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s; }
+    .btn-danger:hover { background:rgba(255,77,109,.22); }
+
+    /* ── Barra de total ── */
+    .total-bar { display:flex;justify-content:space-between;align-items:center;padding:20px 24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:16px; }
+    .total-left { display:flex;gap:16px; }
+    .btn-vaciar { padding:9px 18px;background:none;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s; }
+    .btn-vaciar:hover { border-color:var(--error);color:var(--error); }
+    .total-right { display:flex;align-items:center;gap:16px; }
+    .total-label { color:var(--text-muted);font-size:14px; }
+    .total-value { font-family:"Syne",sans-serif;font-weight:800;font-size:30px;color:var(--accent); }
+
+    /* ── Formulario confirmación ── */
+    .confirm-section { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-top:24px; }
+    .section-title { font-family:"Syne",sans-serif;font-weight:700;font-size:18px;margin-bottom:20px;display:flex;align-items:center;gap:8px; }
+    .confirm-grid { display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px; }
+    @media (max-width:640px) { .confirm-grid { grid-template-columns:1fr; } }
+    .field  { display:flex;flex-direction:column;gap:6px; }
+    label   { font-size:12px;font-weight:500;color:var(--text-muted);letter-spacing:.04em;text-transform:uppercase; }
+    input[type=text], select {
+      width:100%;background:var(--bg);border:1.5px solid var(--border);
+      border-radius:10px;padding:11px 14px;color:var(--text);
+      font-family:"DM Sans",sans-serif;font-size:14px;outline:none;transition:border-color .2s;
+    }
+    input:focus, select:focus { border-color:var(--accent); }
+    select option { background:var(--surface); }
+    .btn-confirm-big { width:100%;padding:14px;background:var(--accent);color:#0a0a0f;border:none;border-radius:10px;font-family:"Syne",sans-serif;font-weight:700;font-size:16px;cursor:pointer;transition:opacity .15s;margin-top:4px; }
+    .btn-confirm-big:hover { opacity:.85; }
+
+    /* ── Botones generales ── */
+    .btn-ghost { padding:9px 18px;background:none;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;text-decoration:none;transition:all .15s;display:inline-block; }
+    .btn-ghost:hover { border-color:var(--accent);color:var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a class="navbar-brand" href="/"><span class="brand-icon">◈</span> Nova</a>
+  <div class="nav-links">
+    <a href="/" class="nav-link">Inicio</a>
+    <a href="/carrito" class="nav-link active">Carrito</a>
+    <a href="/pedidos" class="nav-link">Mis pedidos</a>
+  </div>
+  <div class="nav-actions">
+    <span th:if="${clienteNombre}" style="font-size:13px;color:var(--text-muted)"
+          th:text="${clienteNombre}"></span>
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button type="submit" class="nav-btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+
+<!-- ── Contenido ── -->
+<div class="page-content">
+
+  <div class="page-header">
+    <h1 class="page-title">🛒 Mi Carrito</h1>
+    <p class="page-subtitle">Revisa tu selección y confirma el pedido</p>
+  </div>
+
+  <!-- Alertas flash -->
+  <div th:if="${error}" class="alert alert-error">
+    <span>✕</span> <span th:text="${error}"></span>
+  </div>
+  <div th:if="${exito}" class="alert alert-success">
+    <span>✓</span> <span th:text="${exito}"></span>
+  </div>
+
+  <!-- ── Carrito vacío ── -->
+  <div th:if="${#lists.isEmpty(carrito.lineas)}" class="empty-state">
+    <div class="empty-icon">🛒</div>
+    <p>Tu carrito está vacío.</p>
+    <a href="/" class="btn-ghost">Explorar productos</a>
+  </div>
+
+  <!-- ── Carrito con productos ── -->
+  <div th:if="${not #lists.isEmpty(carrito.lineas)}">
+
+    <!-- Tabla -->
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Precio unit.</th>
+            <th>Cantidad</th>
+            <th>Subtotal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="linea : ${carrito.lineas}">
+
+            <!-- Producto (imagen + nombre) -->
+            <td>
+              <div class="prod-cell">
+                <img th:if="${linea.imagenUrl != null and !linea.imagenUrl.isEmpty()}"
+                     th:src="${linea.imagenUrl}"
+                     th:alt="${linea.nombreProducto}"
+                     class="prod-img"/>
+                <div th:if="${linea.imagenUrl == null or linea.imagenUrl.isEmpty()}"
+                     class="prod-img-placeholder">📦</div>
+                <span class="prod-name" th:text="${linea.nombreProducto}"></span>
+              </div>
+            </td>
+
+            <!-- Precio unitario (snapshot) -->
+            <td class="price-cell"
+                th:text="'$ ' + ${#numbers.formatDecimal(linea.precioUnitario, 1, 'COMMA', 2, 'POINT')}"></td>
+
+            <!-- Controles de cantidad -->
+            <td>
+              <div class="qty-control">
+                <!-- Decrementar -->
+                <form th:action="@{/carrito/cantidad}" method="post" style="display:contents">
+                  <input type="hidden" name="idProducto" th:value="${linea.idProducto}"/>
+                  <input type="hidden" name="cantidad" th:value="${linea.cantidad - 1}"/>
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit" class="qty-btn">−</button>
+                </form>
+                <span class="qty-value" th:text="${linea.cantidad}"></span>
+                <!-- Incrementar -->
+                <form th:action="@{/carrito/cantidad}" method="post" style="display:contents">
+                  <input type="hidden" name="idProducto" th:value="${linea.idProducto}"/>
+                  <input type="hidden" name="cantidad" th:value="${linea.cantidad + 1}"/>
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit" class="qty-btn">+</button>
+                </form>
+              </div>
+            </td>
+
+            <!-- Subtotal -->
+            <td class="subtotal-cell"
+                th:text="'$ ' + ${#numbers.formatDecimal(linea.subtotal, 1, 'COMMA', 2, 'POINT')}"></td>
+
+            <!-- Eliminar -->
+            <td>
+              <form th:action="@{/carrito/eliminar}" method="post">
+                <input type="hidden" name="idProducto" th:value="${linea.idProducto}"/>
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn-danger">✕ Quitar</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Barra de total -->
+    <div class="total-bar">
+      <div class="total-left">
+        <form th:action="@{/carrito/vaciar}" method="post">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <button type="submit" class="btn-vaciar"
+                  onclick="return confirm('¿Vaciar el carrito?')">
+            🗑 Vaciar carrito
+          </button>
+        </form>
+        <a href="/" class="btn-ghost">← Seguir comprando</a>
+      </div>
+      <div class="total-right">
+        <span class="total-label">Total:</span>
+        <span class="total-value" th:text="'$ ' + ${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}"></span>
+      </div>
+    </div>
+
+    <!-- ── Confirmar pedido ── -->
+    <div class="confirm-section">
+      <div class="section-title">📋 Confirmar pedido</div>
+      <form th:action="@{/pedidos/confirmar}" method="post">
+        <div class="confirm-grid">
+
+          <div class="field">
+            <label>Método de pago</label>
+            <select name="metodoPago">
+              <option value="tarjeta">💳 Tarjeta</option>
+              <option value="efectivo">💵 Efectivo</option>
+              <option value="transferencia">🏦 Transferencia</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Dirección de envío *</label>
+            <!--
+              Se pre-rellena con la dirección del cliente desde MongoDB.
+              Si no tiene dirección guardada, el campo queda vacío para que la escriba.
+            -->
+            <input type="text"
+                   name="direccionEnvio"
+                   required
+                   placeholder="Calle, ciudad, código postal"
+                   th:value="${clienteDireccion}"/>
+          </div>
+
+        </div>
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" class="btn-confirm-big">Confirmar pedido →</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

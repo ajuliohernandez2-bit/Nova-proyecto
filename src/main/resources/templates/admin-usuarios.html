@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Nova — Gestión de Usuarios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#16161f;--border:#1e1e2e;--accent:#c8f04b;--text:#e8e8f0;--text-muted:#6060a0;--error:#ff4d6d;--success:#4dffa0;--warn:#ffaa00;--info:#4da0ff;--radius:14px}
+    body{font-family:"DM Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .navbar{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px}
+    .navbar-brand{font-family:"Syne",sans-serif;font-weight:800;font-size:20px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px}
+    .brand-icon{color:var(--accent)}
+    .nav-links{display:flex;gap:4px}
+    .nav-link{color:var(--text-muted);text-decoration:none;font-size:14px;padding:6px 14px;border-radius:8px;transition:all .15s}
+    .nav-link:hover,.nav-link.active{color:var(--text);background:var(--surface2)}
+    .nav-actions{display:flex;align-items:center;gap:10px}
+    .role-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;letter-spacing:.04em}
+    .badge-admin{background:rgba(200,240,75,.15);color:var(--accent)}
+    .nav-user{font-size:13px;color:var(--text-muted)}
+    .nav-btn-logout{background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:inherit;transition:color .15s}
+    .nav-btn-logout:hover{color:var(--error)}
+
+    .page{max-width:1300px;margin:0 auto;padding:40px 32px 80px}
+    .page-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:32px}
+    .page-title{font-family:"Syne",sans-serif;font-weight:800;font-size:32px;letter-spacing:-1px}
+    .page-subtitle{color:var(--text-muted);font-size:15px;margin-top:4px}
+    .back-link{color:var(--text-muted);text-decoration:none;font-size:13px;display:flex;align-items:center;gap:6px}
+    .back-link:hover{color:var(--accent)}
+
+    .alert{padding:12px 18px;border-radius:10px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+    .alert-error{background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);color:var(--error)}
+    .alert-success{background:rgba(77,255,160,.1);border:1px solid rgba(77,255,160,.3);color:var(--success)}
+
+    /* Filtros */
+    .filtros{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+    .filtro-btn{padding:7px 16px;border-radius:20px;font-size:13px;border:1px solid var(--border);background:none;color:var(--text-muted);cursor:pointer;font-family:inherit;transition:all .15s}
+    .filtro-btn:hover,.filtro-btn.active{border-color:var(--accent);color:var(--accent)}
+    .search-box{flex:1;min-width:200px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:8px 14px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+    .search-box:focus{border-color:var(--accent)}
+    .search-box::placeholder{color:var(--text-muted)}
+
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+    table{width:100%;border-collapse:collapse}
+    thead th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:12px 16px;border-bottom:1px solid var(--border);text-align:left;font-weight:500;background:var(--surface2)}
+    tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:14px;vertical-align:middle}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:rgba(255,255,255,.02)}
+
+    /* Badges de rol */
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.04em}
+    .b-admin   {background:rgba(200,240,75,.15);color:var(--accent)}
+    .b-vendedor{background:rgba(77,160,255,.15);color:var(--info)}
+    .b-dist    {background:rgba(255,170,0,.15);color:var(--warn)}
+    .b-user    {background:rgba(255,255,255,.06);color:var(--text-muted)}
+    .b-block   {background:rgba(255,77,109,.15);color:var(--error)}
+
+    /* Acciones */
+    .actions{display:flex;gap:8px;align-items:center}
+    .btn-sm{padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:"DM Sans",sans-serif;border:none;transition:all .15s}
+    .btn-warn{background:rgba(255,170,0,.12);color:var(--warn);border:1px solid rgba(255,170,0,.25)}
+    .btn-warn:hover{background:rgba(255,170,0,.22)}
+    .btn-danger{background:rgba(255,77,109,.12);color:var(--error);border:1px solid rgba(255,77,109,.25)}
+    .btn-danger:hover{background:rgba(255,77,109,.22)}
+
+    /* Selector de rol inline */
+    select.rol-select{background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:13px;outline:none;cursor:pointer;transition:border-color .2s}
+    select.rol-select:focus{border-color:var(--accent)}
+    .btn-save{padding:6px 12px;background:var(--accent);color:#0a0a0f;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:"Syne",sans-serif;transition:opacity .15s}
+    .btn-save:hover{opacity:.85}
+
+    .user-info{display:flex;flex-direction:column;gap:2px}
+    .user-name{font-weight:600}
+    .user-email{font-size:12px;color:var(--text-muted)}
+    .user-fecha{font-size:11px;color:var(--text-muted)}
+
+    .total-count{font-size:13px;color:var(--text-muted);margin-bottom:16px}
+    .total-count strong{color:var(--text)}
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/"><span class="brand-icon">◈</span> Nova</a>
+  <div class="nav-links">
+    <a href="/admin" class="nav-link">Dashboard</a>
+    <a href="/admin/usuarios" class="nav-link active">Usuarios</a>
+    <a href="/productos" class="nav-link">Productos</a>
+    <a href="/categorias" class="nav-link">Categorías</a>
+    <a href="/pedidos/todos" class="nav-link">Pedidos</a>
+  </div>
+  <div class="nav-actions">
+    <span class="role-badge badge-admin">ADMIN</span>
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button type="submit" class="nav-btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">👥 Gestión de Usuarios</h1>
+      <p class="page-subtitle">Administra roles, accesos y estados de cuenta</p>
+    </div>
+    <a href="/admin" class="back-link">← Volver al dashboard</a>
+  </div>
+
+  <div th:if="${error}"  class="alert alert-error"> <span>✕</span> <span th:text="${error}"></span></div>
+  <div th:if="${exito}" class="alert alert-success"><span>✓</span> <span th:text="${exito}"></span></div>
+
+  <!-- Búsqueda rápida -->
+  <div class="filtros">
+    <input class="search-box" type="text" id="buscarUsuario" placeholder="🔍 Buscar por nombre o correo..." oninput="filtrarUsuarios()"/>
+    <button class="filtro-btn active" onclick="filtrarPorRol('')" id="btn-todos">Todos</button>
+    <button class="filtro-btn" onclick="filtrarPorRol('ADMIN')"       id="btn-ADMIN">ADMIN</button>
+    <button class="filtro-btn" onclick="filtrarPorRol('VENDEDOR')"    id="btn-VENDEDOR">VENDEDOR</button>
+    <button class="filtro-btn" onclick="filtrarPorRol('DISTRIBUIDOR')" id="btn-DISTRIBUIDOR">DISTRIBUIDOR</button>
+    <button class="filtro-btn" onclick="filtrarPorRol('USER')"        id="btn-USER">USER</button>
+    <button class="filtro-btn" onclick="filtrarPorRol('BLOQUEADO')"   id="btn-BLOQUEADO">Bloqueados</button>
+  </div>
+
+  <div class="total-count">
+    Mostrando <strong id="contadorVisible" th:text="${#lists.size(usuarios)}">0</strong> usuarios
+  </div>
+
+  <div class="card">
+    <table id="tablaUsuarios">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol actual</th>
+          <th>Cambiar rol</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="u : ${usuarios}"
+            th:data-rol="${u.rol}"
+            th:data-bloqueado="${u.bloqueado}"
+            th:data-nombre="${#strings.toLowerCase(u.nombre)}"
+            th:data-correo="${#strings.toLowerCase(u.correo)}">
+
+          <!-- Nombre + correo + fecha -->
+          <td>
+            <div class="user-info">
+              <span class="user-name" th:text="${u.nombre}"></span>
+              <span class="user-email" th:text="${u.correo}"></span>
+              <span class="user-fecha"
+                    th:if="${u.fechaRegistro != null}"
+                    th:text="'Desde ' + ${#temporals.format(u.fechaRegistro,'dd/MM/yyyy')}"></span>
+            </div>
+          </td>
+
+          <!-- Badge rol actual -->
+          <td>
+            <span th:class="${u.bloqueado ? 'badge b-block' :
+                              u.rol == 'ADMIN' ? 'badge b-admin' :
+                              u.rol == 'VENDEDOR' ? 'badge b-vendedor' :
+                              u.rol == 'DISTRIBUIDOR' ? 'badge b-dist' :
+                              'badge b-user'}"
+                  th:text="${u.bloqueado ? 'BLOQUEADO' : u.rol}"></span>
+          </td>
+
+          <!-- Selector de rol -->
+          <td>
+            <form th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post" class="actions">
+              <select name="rol" class="rol-select">
+                <option value="USER"         th:selected="${u.rol == 'USER'}">USER</option>
+                <option value="VENDEDOR"     th:selected="${u.rol == 'VENDEDOR'}">VENDEDOR</option>
+                <option value="DISTRIBUIDOR" th:selected="${u.rol == 'DISTRIBUIDOR'}">DISTRIBUIDOR</option>
+                <option value="ADMIN"        th:selected="${u.rol == 'ADMIN'}">ADMIN</option>
+              </select>
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+              <button type="submit" class="btn-save">Guardar</button>
+            </form>
+          </td>
+
+          <!-- Estado bloqueado -->
+          <td>
+            <form th:action="@{/admin/usuarios/{id}/bloqueo(id=${u.id})}" method="post">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+              <button type="submit"
+                      th:class="${u.bloqueado ? 'btn-sm btn-warn' : 'btn-sm btn-warn'}"
+                      th:text="${u.bloqueado ? '🔓 Desbloquear' : '🔒 Bloquear'}">
+              </button>
+            </form>
+          </td>
+
+          <!-- Eliminar -->
+          <td>
+            <form th:action="@{/admin/usuarios/{id}/eliminar(id=${u.id})}" method="post">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+              <button type="submit" class="btn-sm btn-danger"
+                      onclick="return confirm('¿Eliminar usuario? Esta acción no se puede deshacer.')">
+                🗑 Eliminar
+              </button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  let rolActivo = '';
+
+  function filtrarPorRol(rol) {
+    rolActivo = rol;
+    // Actualizar botones activos
+    document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+    const btnId = rol === '' ? 'btn-todos' : 'btn-' + rol;
+    const btn = document.getElementById(btnId);
+    if (btn) btn.classList.add('active');
+    aplicarFiltros();
+  }
+
+  function filtrarUsuarios() { aplicarFiltros(); }
+
+  function aplicarFiltros() {
+    const q = document.getElementById('buscarUsuario').value.toLowerCase();
+    const filas = document.querySelectorAll('#tablaUsuarios tbody tr');
+    let visibles = 0;
+    filas.forEach(fila => {
+      const rol       = fila.dataset.rol || '';
+      const bloqueado = fila.dataset.bloqueado === 'true';
+      const nombre    = fila.dataset.nombre || '';
+      const correo    = fila.dataset.correo || '';
+
+      const pasaRol = rolActivo === '' ||
+                      (rolActivo === 'BLOQUEADO' ? bloqueado : (rol === rolActivo && !bloqueado));
+      const pasaQ   = q === '' || nombre.includes(q) || correo.includes(q);
+
+      const mostrar = pasaRol && pasaQ;
+      fila.style.display = mostrar ? '' : 'none';
+      if (mostrar) visibles++;
+    });
+    document.getElementById('contadorVisible').textContent = visibles;
+  }
+</script>
+</body>
+</html>

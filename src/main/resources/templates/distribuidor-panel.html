@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Nova — Panel Distribuidor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root { --bg:#0a0a0f; --surface:#12121a; --border:#1e1e2e; --accent:#c8f04b; --text:#e8e8f0; --text-muted:#7070a0; --radius:14px; }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:32px 24px; }
+    .page { max-width:960px; margin:0 auto; }
+    h1 { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; margin-bottom:4px; }
+    .sub { color:var(--text-muted); font-size:14px; margin-bottom:28px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:28px; margin-bottom:24px; }
+    .card h2 { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; color:var(--accent); margin-bottom:16px; }
+    #map { height:420px; border-radius:12px; border:1px solid var(--border); }
+    .compradores-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-top:16px; }
+    .comprador-card {
+      background:var(--bg); border:1px solid var(--border); border-radius:12px;
+      padding:16px; display:flex; flex-direction:column; gap:6px;
+    }
+    .comprador-card strong { font-size:14px; }
+    .comprador-card span { font-size:12px; color:var(--text-muted); }
+    .comprador-card img { width:100%; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--border); }
+    .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; background:rgba(200,240,75,.15); color:var(--accent); border:1px solid rgba(200,240,75,.25); }
+    .empty { color:var(--text-muted); font-size:14px; text-align:center; padding:32px; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <a href="/" style="color:var(--text-muted);font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;">← Inicio</a>
+
+  <h1>Panel de Distribución</h1>
+  <p class="sub" th:if="${cadena}" th:text="'Zona: ' + ${cadena.nombreZona}">Zona</p>
+  <p class="sub" th:unless="${cadena}">No tienes una zona asignada aún. Contacta al administrador.</p>
+
+  <!-- Mapa -->
+  <div class="card" th:if="${cadena}">
+    <h2>🗺️ Mapa de compradores asignados</h2>
+    <div id="map"></div>
+  </div>
+
+  <!-- Lista de compradores -->
+  <div class="card" th:if="${cadena}">
+    <h2>👥 Compradores en tu zona (<span th:text="${compradores != null ? compradores.size() : 0}">0</span>)</h2>
+    <div class="compradores-grid" th:if="${compradores != null and !compradores.empty}">
+      <div class="comprador-card" th:each="c : ${compradores}">
+        <img th:if="${c.fotoReferenciaUrl}" th:src="${c.fotoReferenciaUrl}" alt="foto punto"/>
+        <strong th:text="${c.nombre}">Nombre</strong>
+        <span th:text="${c.correo}">correo</span>
+        <span th:if="${c.direccion}" th:text="'📍 ' + ${c.direccion}"></span>
+        <span th:if="${c.telefono}" th:text="'📞 ' + ${c.telefono}"></span>
+        <span th:if="${c.latitud != null}" class="badge" th:text="'Geo: ' + ${#numbers.formatDecimal(c.latitud,1,4)} + ', ' + ${#numbers.formatDecimal(c.longitud,1,4)}"></span>
+      </div>
+    </div>
+    <div class="empty" th:if="${compradores == null or compradores.empty}">
+      No hay compradores asignados a tu zona aún.
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:inline="javascript">
+  const compradores = /*[[${compradores}]]*/ [];
+  const distribuidorLat = /*[[${distribuidor?.latitud}]]*/ null;
+  const distribuidorLng = /*[[${distribuidor?.longitud}]]*/ null;
+
+  const centerLat = distribuidorLat || 10.391;
+  const centerLng = distribuidorLng || -75.479;
+
+  const map = L.map('map').setView([centerLat, centerLng], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  // Marcador del distribuidor
+  if (distribuidorLat && distribuidorLng) {
+    L.marker([distribuidorLat, distribuidorLng], {
+      icon: L.divIcon({ html: '🏪', className: '', iconSize: [30,30] })
+    }).addTo(map).bindPopup('<strong>Tu ubicación</strong>');
+  }
+
+  // Marcadores de compradores
+  if (compradores) {
+    compradores.forEach(c => {
+      if (c.latitud && c.longitud) {
+        const popup = `<strong>${c.nombre}</strong><br>${c.correo}<br>${c.direccion || ''}`;
+        L.marker([c.latitud, c.longitud]).addTo(map).bindPopup(popup);
+      }
+    });
+  }
+</script>
+</body>
+</html>

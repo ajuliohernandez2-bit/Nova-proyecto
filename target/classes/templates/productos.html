@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Nova — Productos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#16161f;--border:#1e1e2e;--accent:#c8f04b;--text:#e8e8f0;--text-muted:#6060a0;--error:#ff4d6d;--success:#4dffa0;--radius:14px}
+    body{font-family:"DM Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .navbar{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px}
+    .navbar-brand{font-family:"Syne",sans-serif;font-weight:800;font-size:20px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px}
+    .brand-icon{color:var(--accent)}
+    .nav-links{display:flex;gap:4px}
+    .nav-link{color:var(--text-muted);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:8px;transition:all .15s}
+    .nav-link:hover,.nav-link.active{color:var(--text);background:var(--surface2)}
+    .nav-actions{display:flex;align-items:center;gap:10px}
+    .nav-btn-logout{background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:inherit;transition:color .15s}
+    .nav-btn-logout:hover{color:var(--error)}
+    .page-content{max-width:1200px;margin:0 auto;padding:40px 32px 80px}
+    .page-title{font-family:"Syne",sans-serif;font-weight:800;font-size:32px;letter-spacing:-1px;margin-bottom:6px}
+    .page-subtitle{color:var(--text-muted);font-size:15px;margin-bottom:36px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px}
+    .section-title{font-family:"Syne",sans-serif;font-weight:700;font-size:18px;margin-bottom:20px}
+    .field{margin-bottom:16px}
+    label{display:block;font-size:13px;font-weight:500;color:var(--text-muted);margin-bottom:6px;letter-spacing:.03em}
+    input[type=text],input[type=number],select,textarea{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+    input:focus,select:focus{border-color:var(--accent)}
+    select option{background:var(--surface)}
+    .btn-primary{padding:11px 22px;background:var(--accent);color:#0a0a0f;border:none;border-radius:10px;font-family:"Syne",sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .15s}
+    .btn-primary:hover{opacity:.85}
+    .btn-danger{padding:7px 14px;background:rgba(255,77,109,.1);color:var(--error);border:1px solid rgba(255,77,109,.25);border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s}
+    .btn-danger:hover{background:rgba(255,77,109,.22)}
+    table{width:100%;border-collapse:collapse}
+    thead th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:11px 14px;border-bottom:1px solid var(--border);text-align:left;font-weight:500;background:var(--surface2)}
+    tbody td{padding:13px 14px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:var(--surface2)}
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.04em}
+    .badge-green{background:rgba(77,255,160,.12);color:var(--success)}
+    .badge-red{background:rgba(255,77,109,.12);color:var(--error)}
+    .alert{padding:12px 18px;border-radius:10px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+    .alert-error{background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);color:var(--error)}
+    .alert-success{background:rgba(77,255,160,.1);border:1px solid rgba(77,255,160,.3);color:var(--success)}
+    .layout{display:flex;gap:28px;align-items:flex-start}
+    .col-form{flex:0 0 320px}
+    .col-table{flex:1;min-width:0;overflow-x:auto}
+    @media(max-width:900px){.layout{flex-direction:column}.col-form{flex:none;width:100%}}
+    .prod-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+    .prod-thumb-placeholder{width:44px;height:44px;background:var(--surface2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;border:1px solid var(--border)}
+    .cat-tag{font-size:11px;color:var(--accent);font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="/"><span class="brand-icon">◈</span> Nova</a>
+  <div class="nav-links">
+    <a href="/" class="nav-link">Inicio</a>
+    <a sec:authorize="hasRole('ADMIN')" href="/admin" class="nav-link">Dashboard</a>
+    <a href="/productos" class="nav-link active">Productos</a>
+    <a sec:authorize="hasRole('ADMIN')" href="/categorias" class="nav-link">Categorías</a>
+    <a sec:authorize="hasAnyRole('ADMIN','VENDEDOR')" href="/pedidos/todos" class="nav-link">Pedidos</a>
+    <a sec:authorize="hasRole('ADMIN')" href="/admin/usuarios" class="nav-link">Usuarios</a>
+  </div>
+  <div class="nav-actions">
+    <span sec:authorize="hasRole('ADMIN')" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;background:rgba(200,240,75,.15);color:#c8f04b">ADMIN</span>
+    <span sec:authorize="hasRole('VENDEDOR')" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;background:rgba(77,160,255,.15);color:#4da0ff">VENDEDOR</span>
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button type="submit" class="nav-btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+
+<div class="page-content">
+  <h1 class="page-title">📦 Productos</h1>
+  <p class="page-subtitle">Gestión del catálogo de la tienda</p>
+
+  <div th:if="${error}"  class="alert alert-error">  <span>✕</span> <span th:text="${error}"></span></div>
+  <div th:if="${exito}" class="alert alert-success"><span>✓</span> <span th:text="${exito}"></span></div>
+
+  <div class="layout">
+
+    <!-- Formulario ADMIN/VENDEDOR -->
+    <div class="col-form" sec:authorize="hasAnyRole('ADMIN','VENDEDOR')">
+      <div class="card">
+        <div class="section-title">Nuevo / Editar producto</div>
+        <form th:action="@{/productos/guardar}" method="post" th:object="${producto}" enctype="multipart/form-data">
+          <input type="hidden" name="id" th:value="${producto.id != null ? producto.id : ''}"/>
+          <input type="hidden" name="imagenUrl" th:value="${producto.imagenUrl != null ? producto.imagenUrl : ''}"/>
+
+          <div class="field">
+            <label>Nombre *</label>
+            <input type="text" th:field="*{nombre}" placeholder="Nombre del producto" required/>
+          </div>
+          <div class="field">
+            <label>Descripción</label>
+            <input type="text" th:field="*{descripcion}" placeholder="Descripción breve"/>
+          </div>
+          <div class="field">
+            <label>Precio *</label>
+            <input type="number" step="0.01" min="0" th:field="*{precio}" placeholder="0.00" required/>
+          </div>
+          <div class="field">
+            <label>Stock *</label>
+            <input type="number" min="0" th:field="*{stock}" placeholder="0" required/>
+          </div>
+          <div class="field">
+            <label>Imagen del producto</label>
+            <input type="file" name="imagenArchivo" accept="image/*" id="inputImagen"
+                   style="background:var(--bg);border:1.5px dashed var(--border);border-radius:10px;padding:12px;color:var(--text);width:100%;cursor:pointer"/>
+            <div id="previewWrap" style="display:none;margin-top:10px">
+              <img id="previewImg" src="" alt="preview"
+                   style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid var(--border)"/>
+            </div>
+            <div th:if="${producto.imagenUrl != null and !producto.imagenUrl.isEmpty()}" style="margin-top:10px">
+              <img th:src="${producto.imagenUrl}" alt="imagen actual"
+                   style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;border:1px solid var(--border)"/>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:6px">Imagen actual. Sube otra para reemplazarla.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label>Categoría</label>
+            <select name="idCategoria">
+              <option value="">— Sin categoría —</option>
+              <option th:each="cat : ${categorias}"
+                      th:if="${cat.id != null}"
+                      th:value="${cat.id}"
+                      th:selected="${cat.id == producto.idCategoria}"
+                      th:text="${cat.nombre + (cat.activa ? '' : ' (inactiva)')}"></option>
+            </select>
+            <p th:if="${#lists.isEmpty(categorias)}"
+               style="font-size:12px;color:var(--text-muted);margin-top:6px">
+              ⚠️ No hay categorías. <a href="/categorias" style="color:var(--accent)">Crear una</a>
+            </p>
+          </div>
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <button type="submit" class="btn-primary" style="width:100%">Guardar producto</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tabla de productos -->
+    <div class="col-table">
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:20px 20px 16px">
+          <div class="section-title" style="margin-bottom:0">
+            Catálogo (<span th:text="${#lists.size(productos)}"></span>)
+          </div>
+        </div>
+        <div th:if="${#lists.isEmpty(productos)}" style="color:var(--text-muted);text-align:center;padding:40px">
+          No hay productos registrados.
+        </div>
+        <table th:if="${not #lists.isEmpty(productos)}">
+          <thead>
+            <tr>
+              <th>Img</th>
+              <th>Nombre</th>
+              <th>Categoría</th>
+              <th>Precio</th>
+              <th>Stock</th>
+              <th>⭐</th>
+              <th sec:authorize="hasAnyRole('ADMIN','VENDEDOR')">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="prod : ${productos}">
+              <td>
+                <img th:if="${prod.imagenUrl != null and !prod.imagenUrl.isEmpty()}"
+                     th:src="${prod.imagenUrl}" th:alt="${prod.nombre}"
+                     class="prod-thumb" loading="lazy"/>
+                <div th:unless="${prod.imagenUrl != null and !prod.imagenUrl.isEmpty()}"
+                     class="prod-thumb-placeholder">📦</div>
+              </td>
+              <td style="font-weight:600" th:text="${prod.nombre}"></td>
+              <td>
+                <!-- Lookup seguro usando el mapa nombreCategoria del modelo -->
+                <span class="cat-tag"
+                      th:text="${prod.idCategoria != null and nombreCategoria != null and nombreCategoria[prod.idCategoria] != null
+                                 ? nombreCategoria[prod.idCategoria]
+                                 : '—'}">—</span>
+              </td>
+              <td style="color:var(--accent);font-weight:700"
+                  th:text="${prod.precio != null ? '$' + #numbers.formatDecimal(prod.precio,1,2) : '$0.00'}"></td>
+              <td>
+                <span th:class="${prod.stock > 0 ? 'badge badge-green' : 'badge badge-red'}"
+                      th:text="${prod.stock > 0 ? prod.stock + ' uds.' : 'Sin stock'}"></span>
+              </td>
+              <td>
+                <span th:if="${prod.promedioEstrellas > 0}">
+                  ⭐ <span th:text="${#numbers.formatDecimal(prod.promedioEstrellas,1,1)}"></span>
+                </span>
+                <span th:unless="${prod.promedioEstrellas > 0}"
+                      style="color:var(--text-muted);font-size:11px">—</span>
+              </td>
+              <td sec:authorize="hasAnyRole('ADMIN','VENDEDOR')">
+                <form th:action="@{/productos/eliminar/{id}(id=${prod.id})}" method="post">
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit" class="btn-danger"
+                          onclick="return confirm('¿Eliminar este producto?')">🗑 Eliminar</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.getElementById('inputImagen').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('previewImg').src = ev.target.result;
+    document.getElementById('previewWrap').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+</script>
+</body>
+</html>

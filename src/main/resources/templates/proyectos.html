@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Nova — Proyectos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#16161f;--border:#1e1e2e;--accent:#c8f04b;--text:#e8e8f0;--text-muted:#6060a0;--error:#ff4d6d;--success:#4dffa0;--radius:14px}
+    body{font-family:"DM Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .navbar{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px}
+    .navbar-brand{font-family:"Syne",sans-serif;font-weight:800;font-size:20px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px}
+    .brand-icon{color:var(--accent)}
+    .nav-link{color:var(--text-muted);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:8px;transition:all .15s}
+    .nav-link:hover{color:var(--text);background:var(--surface2)}
+    .nav-btn-logout{background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:inherit;transition:color .15s}
+    .nav-btn-logout:hover{color:var(--error)}
+    .page-content{max-width:1100px;margin:0 auto;padding:40px 32px 80px}
+    .page-title{font-family:"Syne",sans-serif;font-weight:800;font-size:32px;letter-spacing:-1px;margin-bottom:6px}
+    .page-subtitle{color:var(--text-muted);font-size:15px;margin-bottom:36px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px}
+    .section-title{font-family:"Syne",sans-serif;font-weight:700;font-size:18px;margin-bottom:20px}
+    .field{margin-bottom:16px}
+    label{display:block;font-size:13px;font-weight:500;color:var(--text-muted);margin-bottom:6px}
+    input[type=text],input[type=date]{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+    input:focus{border-color:var(--accent)}
+    .btn-primary{padding:11px 22px;background:var(--accent);color:#0a0a0f;border:none;border-radius:10px;font-family:"Syne",sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .15s}
+    .btn-primary:hover{opacity:.85}
+    .btn-danger{padding:8px 14px;background:rgba(255,77,109,.15);color:var(--error);border:1px solid rgba(255,77,109,.3);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+    .btn-danger:hover{background:rgba(255,77,109,.25)}
+    table{width:100%;border-collapse:collapse}
+    thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:12px 16px;border-bottom:1px solid var(--border);text-align:left;font-weight:500}
+    tbody td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:14px}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:var(--surface2)}
+    .row2{display:flex;gap:28px;align-items:flex-start}
+    .col-form{flex:0 0 300px}
+    .col-table{flex:1;min-width:0}
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/"><span class="brand-icon">◈</span> Nova</a>
+  <div>
+    <a href="/" class="nav-link">Inicio</a>
+    <a href="/productos" class="nav-link">Productos</a>
+  </div>
+  <form th:action="@{/logout}" method="post">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+    <button type="submit" class="nav-btn-logout">Salir</button>
+  </form>
+</nav>
+
+<div class="page-content">
+  <h1 class="page-title">Proyectos</h1>
+  <p class="page-subtitle">Gestión interna de proyectos (solo ADMIN)</p>
+
+  <div class="row2">
+    <div class="col-form">
+      <div class="card">
+        <div class="section-title">Nuevo proyecto</div>
+        <form th:action="@{/proyectos/guardar}" method="post" th:object="${proyecto}">
+          <div class="field">
+            <label>Nombre *</label>
+            <input type="text" th:field="*{nombre}" placeholder="Nombre del proyecto" required/>
+          </div>
+          <div class="field">
+            <label>Descripción</label>
+            <input type="text" th:field="*{descripcion}" placeholder="Descripción"/>
+          </div>
+          <div class="field">
+            <label>Fecha de inicio</label>
+            <input type="date" th:field="*{fechaInicio}"/>
+          </div>
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <button type="submit" class="btn-primary" style="width:100%">Guardar</button>
+        </form>
+      </div>
+    </div>
+    <div class="col-table">
+      <div class="card">
+        <div class="section-title">Lista</div>
+        <div th:if="${#lists.isEmpty(proyectos)}" style="color:var(--text-muted);text-align:center;padding:32px">Sin proyectos.</div>
+        <table th:if="${not #lists.isEmpty(proyectos)}">
+          <thead><tr><th>Nombre</th><th>Descripción</th><th>Inicio</th><th>Acción</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${proyectos}">
+              <td style="font-weight:600" th:text="${p.nombre}"></td>
+              <td style="color:var(--text-muted)" th:text="${p.descripcion}"></td>
+              <td th:text="${p.fechaInicio}"></td>
+              <td>
+                <form th:action="@{/proyectos/eliminar/{id}(id=${p.id})}" method="post">
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit" class="btn-danger" onclick="return confirm('¿Eliminar?')">Eliminar</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

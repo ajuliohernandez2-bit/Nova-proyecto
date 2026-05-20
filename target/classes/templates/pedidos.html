@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Nova — Mis Pedidos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#16161f;--border:#1e1e2e;--accent:#c8f04b;--text:#e8e8f0;--text-muted:#6060a0;--error:#ff4d6d;--success:#4dffa0;--warn:#ffaa00;--info:#4da0ff;--radius:14px}
+    body{font-family:"DM Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .navbar{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px}
+    .navbar-brand{font-family:"Syne",sans-serif;font-weight:800;font-size:20px;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px}
+    .brand-icon{color:var(--accent)}
+    .nav-links{display:flex;gap:4px}
+    .nav-link{color:var(--text-muted);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:8px;transition:all .15s}
+    .nav-link:hover{color:var(--text);background:var(--surface2)}
+    .nav-link.active{color:var(--accent)}
+    .nav-actions{display:flex;align-items:center;gap:10px}
+    .nav-btn-logout{background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:inherit;transition:color .15s}
+    .nav-btn-logout:hover{color:var(--error)}
+    .page-content{max-width:900px;margin:0 auto;padding:40px 32px 80px}
+    .page-title{font-family:"Syne",sans-serif;font-weight:800;font-size:32px;letter-spacing:-1px;margin-bottom:6px}
+    .page-subtitle{color:var(--text-muted);font-size:15px;margin-bottom:36px}
+    .alert{padding:12px 18px;border-radius:10px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+    .alert-error{background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);color:var(--error)}
+    .alert-success{background:rgba(77,255,160,.1);border:1px solid rgba(77,255,160,.3);color:var(--success)}
+    .pedido-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+    .pedido-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+    .pedido-id{font-size:12px;color:var(--text-muted);margin-top:6px}
+    .pedido-total{font-family:"Syne",sans-serif;font-weight:800;font-size:24px;color:var(--accent)}
+    .pedido-meta{display:flex;gap:24px;margin-bottom:16px;flex-wrap:wrap}
+    .meta-item{font-size:13px}
+    .meta-label{color:var(--text-muted);margin-bottom:2px}
+    .meta-value{font-weight:500}
+    .lineas-list{list-style:none;padding:0;margin-bottom:16px}
+    .lineas-list li{font-size:13px;color:var(--text-muted);padding:6px 0;border-bottom:1px solid var(--border)}
+    .lineas-list li:last-child{border-bottom:none}
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+    .badge-CONFIRMADO{background:rgba(77,160,255,.12);color:var(--info)}
+    .badge-ENVIADO{background:rgba(255,170,0,.12);color:var(--warn)}
+    .badge-ENTREGADO{background:rgba(77,255,160,.12);color:var(--success)}
+    .badge-CANCELADO{background:rgba(255,77,109,.12);color:var(--error)}
+    .btn-danger{padding:8px 16px;background:rgba(255,77,109,.1);color:var(--error);border:1px solid rgba(255,77,109,.25);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+    .btn-danger:hover{background:rgba(255,77,109,.22)}
+    .btn-ghost{padding:9px 18px;background:none;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;text-decoration:none;transition:all .15s;display:inline-block}
+    .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+    .empty-state{text-align:center;padding:80px 32px;color:var(--text-muted)}
+    .empty-icon{font-size:56px;margin-bottom:16px;opacity:.6}
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="/"><span class="brand-icon">◈</span> Nova</a>
+  <div class="nav-links">
+    <a href="/"        class="nav-link">Inicio</a>
+    <a href="/carrito" class="nav-link">Carrito</a>
+    <a href="/pedidos" class="nav-link active">Mis pedidos</a>
+  </div>
+  <div class="nav-actions">
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button type="submit" class="nav-btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+
+<div class="page-content">
+  <h1 class="page-title">📦 Mis Pedidos</h1>
+  <p class="page-subtitle">Historial de tus compras</p>
+
+  <div th:if="${exito}" class="alert alert-success"><span>✓</span><span th:text="${exito}"></span></div>
+  <div th:if="${error}"  class="alert alert-error"><span>✕</span><span th:text="${error}"></span></div>
+
+  <!-- Sin pedidos -->
+  <div th:if="${#lists.isEmpty(pedidos)}" class="empty-state">
+    <div class="empty-icon">📭</div>
+    <p>No tienes pedidos todavía.</p>
+    <a href="/" class="btn-ghost" style="margin-top:16px">Ver productos</a>
+  </div>
+
+  <!-- Lista de pedidos -->
+  <div th:each="ped : ${pedidos}" class="pedido-card">
+    <div class="pedido-header">
+      <div>
+        <span th:class="'badge badge-' + ${ped.estado}" th:text="${ped.estado}"></span>
+        <div class="pedido-id" th:text="'Pedido #' + ${ped.id?.substring(0,8)}"></div>
+      </div>
+      <div class="pedido-total" th:text="'$ ' + ${#numbers.formatDecimal(ped.total, 1, 'COMMA', 2, 'POINT')}"></div>
+    </div>
+
+    <div class="pedido-meta">
+      <div class="meta-item">
+        <div class="meta-label">Fecha</div>
+        <div class="meta-value" th:text="${#temporals.format(ped.fecha, 'dd/MM/yyyy HH:mm')}"></div>
+      </div>
+      <div class="meta-item" th:if="${ped.pago != null}">
+        <div class="meta-label">Método de pago</div>
+        <div class="meta-value" th:text="${ped.pago.metodo}"></div>
+      </div>
+      <div class="meta-item" th:if="${ped.envio != null}">
+        <div class="meta-label">Dirección</div>
+        <div class="meta-value" th:text="${ped.envio.direccion}"></div>
+      </div>
+      <div class="meta-item" th:if="${ped.envio != null}">
+        <div class="meta-label">Estado envío</div>
+        <div class="meta-value" th:text="${ped.envio.estado}"></div>
+      </div>
+    </div>
+
+    <ul class="lineas-list">
+      <li th:each="linea : ${ped.lineas}"
+          th:text="${(linea.nombreProducto != null ? linea.nombreProducto : 'Producto') + ' ×' + linea.cantidad + ' — $' + #numbers.formatDecimal(linea.precioUnitario,1,2) + ' c/u'}"></li>
+    </ul>
+
+    <!-- Botón cancelar solo si está CONFIRMADO -->
+    <div th:if="${ped.estado == 'CONFIRMADO'}">
+      <form th:action="@{/pedidos/cancelar/{id}(id=${ped.id})}" method="post"
+            onsubmit="return confirm('¿Seguro que deseas cancelar este pedido?')">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" class="btn-danger">Cancelar pedido</button>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>
